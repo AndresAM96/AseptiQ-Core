@@ -1,5 +1,5 @@
 import { renderOrdenesCompra, abrirModalNuevaOC, abrirModalDetalleOC } from './view.js';
-import { getOrdenesCompraData, getDetalleOC, crearOC, eliminarOC } from './repository.js';
+import { getOrdenesCompraData, getDetalleOC, crearOC, eliminarOC, getSiguienteNumeroOC } from './repository.js';
 import { toast } from '../../shared/ui/toast.js';
 import { traducirError } from '../../shared/http/errores.js';
 import { abrirModal, cerrarModal } from '../../shared/ui/modal.js';
@@ -13,12 +13,17 @@ export const moduloOrdenesCompra = {
       const data = await getOrdenesCompraData();
 
       const handlers = {
-        onNuevo: (proveedores, insumos) => {
-          abrirModalNuevaOC(proveedores, insumos, async (nuevaOC) => {
-            await crearOC(nuevaOC);
-            toast('Orden de Compra creada exitosamente', 'success');
-            moduloOrdenesCompra.mount(container);
-          });
+        onNuevo: async (proveedores, insumos) => {
+          try {
+            const sugerido = await getSiguienteNumeroOC();
+            abrirModalNuevaOC(proveedores, insumos, sugerido, async (nuevaOC) => {
+              await crearOC(nuevaOC);
+              toast('Orden de Compra creada exitosamente', 'success');
+              moduloOrdenesCompra.mount(container);
+            });
+          } catch (err) {
+            toast('Error al generar consecutivo: ' + err.message, 'error');
+          }
         },
         onVerDetalle: async (ocId, oc) => {
           try {
