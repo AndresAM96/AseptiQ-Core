@@ -8,20 +8,22 @@ export async function getInsumos() {
     .order('nombre');
 
   if (error) throw new Error(traducirError(error.message));
-  return data;
+  return data || [];
 }
 
 export async function getMovimientosInsumo(insumoId) {
   const { data, error } = await supabase
     .from('movimientos')
-    .select(`
+    .select(
+      `
       id, tipo, cantidad, fecha, observaciones, documento_tipo, documento_numero,
       insumo_lotes ( lote )
-    `)
+    `
+    )
     .eq('insumo_id', insumoId)
     .order('fecha', { ascending: true })
     .order('id', { ascending: true });
 
   if (error) throw new Error(traducirError(error.message));
-  return data;
+  return data || [];
 }
