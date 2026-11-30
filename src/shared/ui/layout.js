@@ -103,7 +103,7 @@ export function renderLayout(container, onLogout) {
               <a href="#/ordenes_compra" data-tab="ordenes_compra" class="nav-item" title="Seguimiento de Órdenes de Compra">Órdenes de Compra</a>
               <a href="#/trazabilidad" data-tab="trazabilidad" class="nav-item" title="Trazabilidad de lotes end-to-end (INVIMA)">Trazabilidad</a>
               <a href="#/auditoria" data-tab="auditoria" class="nav-item" title="Informes y conteo físico">Auditoría</a>
-              <a href="#/evaluacion_prov" data-tab="evaluacion_prov" class="nav-item" title="Evaluación y desempeño de proveedores">Evaluación Prov.</a>
+              <a href="#/evaluacion_prov" data-tab="evaluacion_prov" class="nav-item" title="Evaluación y desempeño de proveedores">Desempeño Prov.</a>
               <a href="#/kardex" data-tab="kardex" class="nav-item" title="Historial de movimientos por insumo">Kardex</a>
               <a href="#/compras" data-tab="compras" class="nav-item" title="Compras por proveedor">Compras</a>
               <a href="#/mermas" data-tab="mermas" class="nav-item" title="Mermas y ajustes de inventario">Mermas</a>
