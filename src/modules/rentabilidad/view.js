@@ -6,19 +6,20 @@ export function renderRentabilidad(container, data) {
   let ingresosTotales = 0;
   let costoTotal = 0;
 
-  const filas = productos.map(p => {
-    const costo = costos[p.codigo_pt] || 0;
-    const precio = p.precio_venta || 0;
-    const margen = precio - costo;
-    const margenPct = precio > 0 ? (margen / precio) * 100 : 0;
+  const filas = productos
+    .map((p) => {
+      const costo = costos[p.codigo_pt] || 0;
+      const precio = p.precio_venta || 0;
+      const margen = precio - costo;
+      const margenPct = precio > 0 ? (margen / precio) * 100 : 0;
 
-    ingresosTotales += precio;
-    costoTotal += costo;
+      ingresosTotales += precio;
+      costoTotal += costo;
 
-    const color = margen >= 0 ? 'var(--success)' : 'var(--danger)';
-    const colorPct = margenPct >= 0 ? 'var(--success)' : 'var(--danger)';
+      const color = margen >= 0 ? 'var(--success)' : 'var(--danger)';
+      const colorPct = margenPct >= 0 ? 'var(--success)' : 'var(--danger)';
 
-    return `
+      return `
       <tr style="border-bottom: 1px solid var(--border);">
         <td style="padding: 10px 12px; font-weight: 500;">${esc(p.nombre)} <span class="mono" style="color:var(--text-muted); font-size:11px;">${esc(p.codigo_pt)}</span></td>
         <td style="padding: 10px 12px; text-align: right;">${money(precio)}</td>
@@ -27,10 +28,26 @@ export function renderRentabilidad(container, data) {
         <td style="padding: 10px 12px; text-align: right; color: ${colorPct}; font-weight: 600;">${num(margenPct, 1)}%</td>
       </tr>
     `;
-  }).join('');
+    })
+    .join('');
 
   const margenGlobal = ingresosTotales - costoTotal;
   const margenGlobalPct = ingresosTotales > 0 ? (margenGlobal / ingresosTotales) * 100 : 0;
+
+  // Lógica para el KPI dinámico de margen
+  let kpiColor = 'var(--success)';
+  let kpiBg = 'var(--success-bg)';
+
+  if (margenGlobalPct < 0) {
+    kpiColor = 'var(--danger)';
+    kpiBg = 'var(--danger-bg)';
+  } else if (margenGlobalPct < 20) {
+    kpiColor = 'var(--warning)';
+    kpiBg = 'var(--warning-bg)';
+  }
+
+  // Limitamos el porcentaje de llenado entre 0 y 100 para el gradiente
+  const fillPct = Math.max(0, Math.min(100, margenGlobalPct));
 
   container.innerHTML = `
     <h2 style="font-size: 20px; margin: 0 0 4px;">Rentabilidad</h2>
@@ -45,9 +62,9 @@ export function renderRentabilidad(container, data) {
         <div style="font-size: 11px; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; margin-bottom: 8px;">Costo Promedio / U</div>
         <div style="font-size: 24px; font-weight: 700; color: var(--warning);">${money(costoTotal / (productos.length || 1))}</div>
       </div>
-      <div style="background: var(--surface-1); border: 1px solid var(--border); padding: 20px; border-radius: 12px; border-left: 4px solid var(--success);">
-        <div style="font-size: 11px; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; margin-bottom: 8px;">Margen Promedio Global</div>
-        <div style="font-size: 24px; font-weight: 700; color: var(--success);">${num(margenGlobalPct, 1)}%</div>
+      <div style="background: linear-gradient(90deg, ${kpiBg} ${fillPct}%, var(--surface-1) ${fillPct}%); border: 1px solid var(--border); padding: 20px; border-radius: 12px; border-left: 4px solid ${kpiColor}; transition: background 0.5s ease;">
+        <div style="font-size: 11px; color: ${kpiColor}; text-transform: uppercase; font-weight: 600; margin-bottom: 8px;">Margen Promedio Global</div>
+        <div style="font-size: 24px; font-weight: 700; color: ${kpiColor};">${num(margenGlobalPct, 1)}%</div>
       </div>
     </div>
 
