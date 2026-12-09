@@ -1,5 +1,6 @@
 import { renderOrdenes, abrirModalNuevaOP, abrirModalCobertura, abrirModalEntrega } from './view.js';
 import { getOrdenesData, getSiguienteOP, simularCobertura, confirmarOrden } from './repository.js';
+import { getConfig } from '../insumos/repository.js';
 import { toast } from '../../shared/ui/toast.js';
 import { traducirError } from '../../shared/http/errores.js';
 import { supabase } from '../../shared/http/client.js';
@@ -12,14 +13,15 @@ export const moduloOrdenes = {
     container.innerHTML = '<div style="color: var(--text-muted);">Cargando órdenes...</div>';
 
     try {
-      const data = await getOrdenesData();
+      const [data, config] = await Promise.all([getOrdenesData(), getConfig()]);
       const { data: insumos } = await supabase.from('insumos').select('id, nombre, existencia_actual, unidad_consumo');
 
             const handlers = {
         onNueva: async (productos) => {
           try {
-            const sugerido = await getSiguienteOP();
-            abrirModalNuevaOP(productos, sugerido, async (opData) => {
+        const prefix = config?.prefijoOP || 'OP-';
+        const sugerido = await getSiguienteOP(prefix);
+        abrirModalNuevaOP(productos, config, sugerido, async (opData) => {
               try {
                 const simulacion = await simularCobertura(opData.codigo_pt, opData.cantidad);
                 cerrarModal();

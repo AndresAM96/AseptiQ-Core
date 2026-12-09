@@ -10,6 +10,7 @@ import {
   guardarPaquete,
   toggleEstadoProducto,
   eliminarProducto,
+  registrarImpresion,
 } from './repository.js';
 import { toast } from '../../shared/ui/toast.js';
 import { traducirError } from '../../shared/http/errores.js';
@@ -23,13 +24,15 @@ export const moduloProductos = {
 
     try {
       const data = await getProductosData();
+      const { getConfig } = await import('../insumos/repository.js');
+      const config = await getConfig();
       renderProductos(container, data);
 
       // Crear nuevo
       container.querySelector('#btn-nuevo-paquete').onclick = async () => {
         try {
           const sugerido = await getSiguienteCodigoPT();
-          abrirModalPaquete(null, data, sugerido, async (nuevo) => {
+          abrirModalPaquete(null, data, config, sugerido, async (nuevo) => {
             await guardarPaquete(nuevo);
             toast('Paquete creado exitosamente', 'success');
             moduloProductos.mount(container);
@@ -57,7 +60,7 @@ export const moduloProductos = {
         btn.onclick = () => {
           const pt = data.productos.find((p) => p.codigo_pt === btn.dataset.detail);
           abrirModalDetallePaquete(pt, data, () => {
-            abrirModalPaquete(pt, data, null, async (editado) => {
+            abrirModalPaquete(pt, data, config, null, async (editado) => {
               await guardarPaquete(editado);
               toast('Paquete actualizado', 'success');
               moduloProductos.mount(container);
@@ -67,9 +70,42 @@ export const moduloProductos = {
       });
 
       container.querySelectorAll('[data-print]').forEach((btn) => {
-        btn.onclick = () => {
+        btn.onclick = async () => {
           const pt = data.productos.find((p) => p.codigo_pt === btn.dataset.print);
-          abrirModalEtiquetasPT(pt);
+          if (!pt) return;
+
+          const lotesAgrupados = Object.values(
+            data.lotes
+              .filter((l) => l.codigo_pt === pt.codigo_pt)
+              .reduce((acc, lote) => {
+                if (!acc[lote.lote_op]) {
+                  acc[lote.lote_op] = { lote_op: lote.lote_op, cantidad_inicial: 0 };
+                }
+                acc[lote.lote_op].cantidad_inicial += Number(lote.cantidad_inicial) || 0;
+                return acc;
+              }, {})
+          );
+
+          const impresionesPT = data.impresiones.filter((i) => i.codigo_pt === pt.codigo_pt);
+
+          // Ya tenemos la config cargada al inicio de la función mount()
+          abrirModalEtiquetasPT(
+            pt,
+            data,
+            config,
+            lotesAgrupados,
+            impresionesPT,
+            async (lote_op, cantidad, merma, cajas) => {
+              try {
+                await registrarImpresion(pt.codigo_pt, lote_op, cantidad, merma, cajas);
+                toast('Impresión registrada exitosamente', 'success');
+                moduloProductos.mount(container);
+              } catch (err) {
+                toast(err.message || 'Ocurrió un error al guardar el registro.', 'error');
+                throw err;
+              }
+            }
+          );
         };
       });
 

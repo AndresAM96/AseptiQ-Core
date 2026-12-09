@@ -197,7 +197,7 @@ button.icon-only { padding-left: 8px !important; padding-right: 8px !important; 
 .nav-group-title {
   display: flex; align-items: center; justify-content: space-between;
   width: 100%; background: none; border: none;
-  color: var(--text-muted); font-family: inherit; font-size: 11px; font-weight: 600;
+  color: var(--text-muted); font-family: inherit; font-size: 10px; font-weight: 600;
   text-transform: uppercase; letter-spacing: .08em;
   padding: 9px 10px 7px; border-radius: 6px; cursor: pointer; transition: color .15s, background .15s;
 }
@@ -415,14 +415,15 @@ button.icon-only { padding-left: 8px !important; padding-right: 8px !important; 
 /* Enlaces (Items) */
 .nav-item {
   display: block;
-  padding: 7px 10px;
-  border-radius: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
   color: var(--text-secondary);
   text-decoration: none;
-  font-size: 13.5px;
+  font-size: 12px;
   font-weight: 500;
   margin-bottom: 1px;
   transition: background 0.15s, color 0.15s;
+  letter-spacing: 0.01em;
 }
 
 .nav-item:hover, .nav-item.active {

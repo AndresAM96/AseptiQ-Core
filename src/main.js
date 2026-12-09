@@ -90,15 +90,35 @@ function renderLoginScreen() {
   });
 }
 
-function bootApp() {
+async function bootApp() {
+  // 1. Cargar configuración de apariencia ANTES de renderizar el layout
+  try {
+    const { getConfig } = await import('./modules/configuracion/repository.js');
+    const config = await getConfig();
+    if (config?.apariencia?.tema) {
+      document.documentElement.setAttribute('data-theme', config.apariencia.tema);
+    }
+    if (config?.apariencia?.sidebar) {
+      document.documentElement.setAttribute('data-sidebar-behavior', config.apariencia.sidebar);
+    }
+  } catch (e) {
+    console.warn('No se pudo cargar la configuración de apariencia:', e);
+  }
+
   mainContentContainer = renderLayout(app, () => {
     renderLoginScreen();
   });
 
-  initResponsiveTables(); // <-- INICIALIZAR OBSERVADOR
+  initResponsiveTables();
 
-  initRouter(mainContentContainer, 'dashboard');
-  navigate('dashboard');
+  const hashActual = window.location.hash.replace('#/', '');
+  const rutaInicial = hashActual || 'dashboard';
+
+  initRouter(mainContentContainer, rutaInicial);
+
+  if (!hashActual) {
+    navigate('dashboard');
+  }
 }
 
 bootstrap();

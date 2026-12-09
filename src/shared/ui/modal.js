@@ -103,3 +103,6 @@ export function cerrarModal(id = null) {
     _modalStack[_modalStack.length - 1].close();
   }
 }
+
+// Exponer globalmente para que los botones con onclick="cerrarModal()" funcionen
+window.cerrarModal = cerrarModal;

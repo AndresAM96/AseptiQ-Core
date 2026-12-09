@@ -107,9 +107,9 @@ export function renderSubproductos(container, data) {
   };
 }
 
-export function abrirModalSubproducto(sub, data, sugerido, handlers) {
+export function abrirModalSubproducto(sub, data, config, sugerido, handlers) {
   const isEdit = !!sub;
-  const codeNum = isEdit ? sub.codigo.replace('SUB-', '') : sugerido;
+  const prefix = config?.prefijoSubproducto || 'SUB-'; const codeNum = isEdit ? sub.codigo.replace(prefix, '') : sugerido;
 
   // Estados locales para filas dinámicas
   const filasReceta = isEdit
@@ -151,7 +151,7 @@ export function abrirModalSubproducto(sub, data, sugerido, handlers) {
         <div>
           <label style="display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;">Código</label>
           <div style="display: flex;">
-            <span style="background: var(--surface-3); border: 1px solid var(--border); border-right: none; border-radius: 8px 0 0 8px; padding: 10px; font-size: 13.5px; color: var(--text-secondary); font-family: var(--font-mono);">SUB-</span>
+            <span style="background: var(--surface-3); border: 1px solid var(--border); border-right: none; border-radius: 8px 0 0 8px; padding: 10px; font-size: 13.5px; color: var(--text-secondary); font-family: var(--font-mono);">${prefix}</span>
             <input type="text" id="sub-codigo" value="${codeNum}" ${isEdit ? 'disabled' : ''} style="flex: 1; border-radius: 0 8px 8px 0; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); padding: 10px; font-family: var(--font-mono); font-size: 13.5px; opacity: ${isEdit ? '0.6' : '1'};">
           </div>
         </div>

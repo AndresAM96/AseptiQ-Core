@@ -1,11 +1,5 @@
 import { renderSubproductos, abrirModalSubproducto } from './view.js';
-import {
-  getSubproductosData,
-  getSiguienteCodigoSub,
-  guardarSubproducto,
-  toggleEstadoSub,
-  eliminarSubproducto,
-} from './repository.js';
+import { getSubproductosData, getSiguienteCodigoSub, guardarSubproducto, toggleEstadoSub, eliminarSubproducto } from './repository.js'; import { getConfig } from '../insumos/repository.js';
 import { toast } from '../../shared/ui/toast.js';
 import { traducirError } from '../../shared/http/errores.js';
 import { exportarCSV } from '../../shared/ui/csv.js';
@@ -17,7 +11,7 @@ export const moduloSubproductos = {
     container.innerHTML = '<div style="color: var(--text-muted);">Cargando subproductos...</div>';
 
     try {
-      const data = await getSubproductosData();
+      const [data, config] = await Promise.all([getSubproductosData(), getConfig()]);
 
       const handlers = {
         onSave: async (payload) => {
@@ -33,7 +27,7 @@ export const moduloSubproductos = {
       container.querySelector('#btn-nuevo-sub').onclick = async () => {
         try {
           const sugerido = await getSiguienteCodigoSub();
-          abrirModalSubproducto(null, data, sugerido, handlers);
+          abrirModalSubproducto(null, data, config, sugerido, handlers);
         } catch (err) {
           toast(err.message, 'error');
         }
@@ -54,7 +48,7 @@ export const moduloSubproductos = {
         btn.onclick = () => {
           const sub = data.subproductos.find((s) => s.id === btn.dataset.detail);
           // Reutilizamos la lógica del modal pero en modo edición
-          abrirModalSubproducto(sub, data, null, handlers);
+          abrirModalSubproducto(sub, data, config, null, handlers);
         };
       });
 

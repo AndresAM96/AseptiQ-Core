@@ -3,20 +3,14 @@ import { rpc } from '../../shared/http/rpc.js';
 import { traducirError } from '../../shared/http/errores.js';
 
 export async function getProductosData() {
-  const [prodsRes, bomRes, paqSubRes, insumosRes, subproductosRes] = await Promise.all([
+  const [prodsRes, bomRes, paqSubRes, insumosRes, subproductosRes, lotesRes, impresionesRes] = await Promise.all([
     supabase.from('productos_terminados').select('*').order('nombre'),
     supabase.from('bom_recetas').select('*, insumos(nombre, codigo, unidad_consumo)'),
     supabase.from('paquete_subproductos').select('*, subproductos(nombre, codigo)'),
-    supabase
-      .from('insumos')
-      .select('id, nombre, codigo, unidad_consumo')
-      .eq('estado_activo', true)
-      .order('nombre'),
-    supabase
-      .from('subproductos')
-      .select('id, nombre, codigo')
-      .eq('estado_activo', true)
-      .order('nombre'),
+    supabase.from('insumos').select('id, nombre, codigo, unidad_consumo').eq('estado_activo', true).order('nombre'),
+    supabase.from('subproductos').select('id, nombre, codigo').eq('estado_activo', true).order('nombre'),
+    supabase.from('lotes_pt').select('id, codigo_pt, lote_op, cantidad_inicial, cantidad_actual, estado'),
+    supabase.from('etiquetas_impresas').select('codigo_pt, lote_op, cantidad, cantidad_cajas')
   ]);
 
   if (prodsRes.error) throw new Error(traducirError(prodsRes.error.message));
@@ -27,6 +21,8 @@ export async function getProductosData() {
     paqueteSubs: paqSubRes.data || [],
     insumos: insumosRes.data || [],
     subproductos: subproductosRes.data || [],
+    lotes: lotesRes.data || [],
+    impresiones: impresionesRes.data || []
   };
 }
 
@@ -65,4 +61,14 @@ export async function eliminarProducto(codigo_pt) {
   const { error } = await supabase.from('productos_terminados').delete().eq('codigo_pt', codigo_pt);
 
   if (error) throw new Error(traducirError(error.message));
+}
+
+export async function registrarImpresion(codigo_pt, lote_op, cantidad, merma, cajas) {
+  return await rpc('registrar_impresion_etiquetas', {
+    p_codigo_pt: codigo_pt,
+    p_lote_op: lote_op,
+    p_cantidad: cantidad,
+    p_merma: merma,
+    p_cantidad_cajas: cajas
+  });
 }

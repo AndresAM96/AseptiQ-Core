@@ -69,6 +69,7 @@ export function renderLayout(container, onLogout) {
             <div class="nav-group-items">
               <a href="#/dashboard" data-tab="dashboard" class="nav-item" title="Ir al Dashboard general">Dashboard</a>
               <a href="#/ordenes" data-tab="ordenes" class="nav-item" title="Crear y gestionar órdenes de producción">Cargar orden</a>
+              <a href="#/produccion" data-tab="produccion" class="nav-item" title="Fabricar subproductos para stock">Producción Interna</a>
               <a href="#/novedades" data-tab="novedades" class="nav-item" title="Historial de órdenes activas">Novedades</a>
               <a href="#/entradas" data-tab="entradas" class="nav-item">Entrada mercancía</a>
               <a href="#/central" data-tab="central" class="nav-item">Central EO</a>
@@ -88,7 +89,6 @@ export function renderLayout(container, onLogout) {
               <a href="#/productos" data-tab="productos" class="nav-item" title="Subproductos y paquetes con BOM">Productos & BOM</a>
               <a href="#/subproductos" data-tab="subproductos" class="nav-item" title="Productos en proceso intermedios">Subproductos</a>
               <a href="#/proveedores" data-tab="proveedores" class="nav-item" title="Maestro de proveedores">Proveedores</a>
-              <a href="#/produccion" data-tab="produccion" class="nav-item" title="Fabricar subproductos para stock">Producción Interna</a>
             </div>
           </div>
 
@@ -165,18 +165,48 @@ export function renderLayout(container, onLogout) {
   const btnMobileMenu = container.querySelector('#btn-mobile-menu');
   const btnToggleSidebar = container.querySelector('#btn-toggle-sidebar');
 
-  btnToggleSidebar.onclick = () => {
-    sidebar.classList.toggle('collapsed');
-    const isNowCollapsed = sidebar.classList.contains('collapsed');
-    localStorage.setItem('aseptiq_sidebar_collapsed', isNowCollapsed ? '1' : '0');
-    btnToggleSidebar.style.transform = isNowCollapsed ? 'rotate(180deg)' : 'rotate(0deg)';
-  };
+  // 1. Configurar el comportamiento (Click vs Hover)
+  const behavior = document.documentElement.getAttribute('data-sidebar-behavior') || 'click';
 
-  if (sidebar.classList.contains('collapsed')) {
-    btnToggleSidebar.style.transform = 'rotate(180deg)';
+  // Limpiamos eventos anteriores
+  sidebar.onmouseenter = null;
+  sidebar.onmouseleave = null;
+  if (btnToggleSidebar) btnToggleSidebar.onclick = null;
+
+  if (behavior === 'hover') {
+    // En modo Hover, ocultamos el botón de flecha
+    if (btnToggleSidebar) btnToggleSidebar.style.display = 'none';
+
+    // Eventos de mouse
+    sidebar.onmouseenter = () => sidebar.classList.remove('collapsed');
+    sidebar.onmouseleave = () => sidebar.classList.add('collapsed');
+
+    // Forzamos a que inicie colapsado al cargar la página
+    sidebar.classList.add('collapsed');
+  } else {
+    // En modo Click, mostramos la flecha y configuramos el botón
+    if (btnToggleSidebar) {
+      btnToggleSidebar.style.display = 'flex';
+      btnToggleSidebar.onclick = () => {
+        sidebar.classList.toggle('collapsed');
+        const isNowCollapsed = sidebar.classList.contains('collapsed');
+        localStorage.setItem('aseptiq_sidebar_collapsed', isNowCollapsed ? '1' : '0');
+        btnToggleSidebar.style.transform = isNowCollapsed ? 'rotate(180deg)' : 'rotate(0deg)';
+      };
+    }
+
+    // Restauramos el estado guardado (solo aplica para el modo Click)
+    const isCollapsed = localStorage.getItem('aseptiq_sidebar_collapsed') === '1';
+    if (isCollapsed) {
+      sidebar.classList.add('collapsed');
+      if (btnToggleSidebar) btnToggleSidebar.style.transform = 'rotate(180deg)';
+    } else {
+      sidebar.classList.remove('collapsed');
+      if (btnToggleSidebar) btnToggleSidebar.style.transform = 'rotate(0deg)';
+    }
   }
 
-    // 2. Drawer (Móvil)
+  // 2. Drawer (Móvil)
   btnMobileMenu.onclick = () => {
     sidebar.classList.add('open');
     overlay.classList.add('active');
@@ -189,12 +219,12 @@ export function renderLayout(container, onLogout) {
 
   overlay.onclick = cerrarDrawer;
 
-  container.querySelectorAll('.nav-group-title').forEach(btn => {
+  container.querySelectorAll('.nav-group-title').forEach((btn) => {
     btn.onclick = () => {
       if (sidebar.classList.contains('collapsed')) return;
       const grupo = btn.closest('.nav-group');
       const estabaAbierto = grupo.classList.contains('open');
-      container.querySelectorAll('.nav-group').forEach(g => g.classList.remove('open'));
+      container.querySelectorAll('.nav-group').forEach((g) => g.classList.remove('open'));
       if (!estabaAbierto) grupo.classList.add('open');
     };
   });
@@ -208,23 +238,31 @@ export function renderLayout(container, onLogout) {
     if (!q) {
       btnClear.style.display = 'none';
       nav.classList.remove('searching');
-      container.querySelectorAll('.nav-item').forEach(el => el.classList.remove('hidden'));
-      container.querySelectorAll('.nav-group').forEach(el => el.classList.remove('hidden'));
+      container.querySelectorAll('.nav-item').forEach((el) => el.classList.remove('hidden'));
+      container.querySelectorAll('.nav-group').forEach((el) => el.classList.remove('hidden'));
       return;
     }
     btnClear.style.display = 'flex';
     nav.classList.add('searching');
 
     let totalVisibles = 0;
-    container.querySelectorAll('.nav-group').forEach(grupo => {
+    container.querySelectorAll('.nav-group').forEach((grupo) => {
       let visiblesGrupo = 0;
-      grupo.querySelectorAll('.nav-item').forEach(item => {
+      grupo.querySelectorAll('.nav-item').forEach((item) => {
         const txt = item.textContent.toLowerCase();
-        if (txt.includes(q)) { item.classList.remove('hidden'); visiblesGrupo++; }
-        else { item.classList.add('hidden'); }
+        if (txt.includes(q)) {
+          item.classList.remove('hidden');
+          visiblesGrupo++;
+        } else {
+          item.classList.add('hidden');
+        }
       });
-      if (visiblesGrupo > 0) { grupo.classList.remove('hidden'); totalVisibles += visiblesGrupo; }
-      else { grupo.classList.add('hidden'); }
+      if (visiblesGrupo > 0) {
+        grupo.classList.remove('hidden');
+        totalVisibles += visiblesGrupo;
+      } else {
+        grupo.classList.add('hidden');
+      }
     });
 
     let noResults = nav.querySelector('.sidebar-no-results');
@@ -240,16 +278,21 @@ export function renderLayout(container, onLogout) {
     }
   };
 
-  btnClear.onclick = () => { inputSearch.value = ''; inputSearch.oninput(); };
+  btnClear.onclick = () => {
+    inputSearch.value = '';
+    inputSearch.oninput();
+  };
 
-  container.querySelectorAll('.nav-item').forEach(link => {
+  container.querySelectorAll('.nav-item').forEach((link) => {
     link.addEventListener('click', () => {
       if (window.innerWidth <= 768) cerrarDrawer();
     });
   });
 
   // Inicializar notificaciones (pasar config actual)
-  const config = JSON.parse(localStorage.getItem('inv_config') || '{"umbralUrgente":30,"umbralReorden":60}');
+  const config = JSON.parse(
+    localStorage.getItem('inv_config') || '{"umbralUrgente":30,"umbralReorden":60}'
+  );
   initNotifications(container, config);
 
   container.querySelector('#btn-logout').addEventListener('click', async () => {
@@ -259,12 +302,12 @@ export function renderLayout(container, onLogout) {
 
   document.addEventListener('route:change', (e) => {
     const route = e.detail;
-    container.querySelectorAll('.nav-item').forEach(el => {
+    container.querySelectorAll('.nav-item').forEach((el) => {
       if (el.getAttribute('href') === `#/${route}`) {
         el.classList.add('active');
         const grupo = el.closest('.nav-group');
         if (grupo) {
-          container.querySelectorAll('.nav-group').forEach(g => g.classList.remove('open'));
+          container.querySelectorAll('.nav-group').forEach((g) => g.classList.remove('open'));
           grupo.classList.add('open');
         }
       } else {

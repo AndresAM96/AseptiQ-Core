@@ -42,9 +42,14 @@ export const moduloBackup = {
 
       const handleGenerar = async (rango) => {
         const btn = container.querySelector('#btn-generar');
-        const textoOriginal = btn.textContent;
+        const htmlOriginal = btn.innerHTML;
         btn.disabled = true;
-        btn.textContent = 'Generando backup (esto puede tardar)...';
+        btn.innerHTML = `
+          <svg style="animation: spin 1s linear infinite; width: 18px; height: 18px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"/>
+          </svg>
+          Generando archivo...
+        `;
 
         try {
           // 1. Traer datos
@@ -86,7 +91,7 @@ export const moduloBackup = {
           toast('Error al generar backup: ' + err.message, 'error');
         } finally {
           btn.disabled = false;
-          btn.textContent = textoOriginal;
+          btn.innerHTML = htmlOriginal;
         }
       };
 

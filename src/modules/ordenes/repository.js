@@ -25,8 +25,8 @@ export async function getOrdenesData() {
   };
 }
 
-export async function getSiguienteOP() {
-  return await rpc('siguiente_codigo', { p_prefijo: 'OP-', p_tabla: 'ordenes_semanales' });
+export async function getSiguienteOP(prefijo = 'OP-') {
+  return await rpc('siguiente_codigo', { p_prefijo: prefijo, p_tabla: 'ordenes_semanales' });
 }
 
 export async function simularCobertura(codigo_pt, cantidad) {

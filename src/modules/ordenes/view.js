@@ -230,7 +230,8 @@ export function renderOrdenes(container, data, handlers) {
   };
 }
 
-export function abrirModalNuevaOP(productos, sugerido, onCalcular) {
+export function abrirModalNuevaOP(productos, config, sugerido, onCalcular) {
+  const prefix = config?.prefijoOP || 'OP-';
   const opcionesProds = productos.map(p =>
     `<option value="${p.codigo_pt}" data-caja="${p.unidades_por_caja}">${esc(p.nombre)}</option>`
   ).join('');
@@ -240,7 +241,7 @@ export function abrirModalNuevaOP(productos, sugerido, onCalcular) {
       <div>
         <label style="display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;">Número de OP</label>
         <div style="display: flex;">
-          <span style="background: var(--surface-3); border: 1px solid var(--border); border-right: none; border-radius: 8px 0 0 8px; padding: 10px; font-size: 13.5px; color: var(--text-secondary); font-family: var(--font-mono);">OP-</span>
+          <span style="background: var(--surface-3); border: 1px solid var(--border); border-right: none; border-radius: 8px 0 0 8px; padding: 10px; font-size: 13.5px; color: var(--text-secondary); font-family: var(--font-mono);">${prefix}</span>
           <input type="text" id="op-numero" value="${sugerido}" style="flex: 1; border-radius: 0 8px 8px 0; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); padding: 10px; font-family: var(--font-mono); font-size: 13.5px;">
         </div>
       </div>
@@ -316,7 +317,7 @@ export function abrirModalNuevaOP(productos, sugerido, onCalcular) {
         const data = {
           codigo_pt,
           cantidad,
-          numero_op: 'OP-' + numero_op.replace('OP-', ''),
+          numero_op: prefix + numero_op.replace(prefix, ''),
           prioridad: parseInt(overlay.querySelector('#op-prioridad').value),
           fecha_programada: overlay.querySelector('#op-fecha').value,
           fecha_fin_programada: overlay.querySelector('#op-fecha-fin').value

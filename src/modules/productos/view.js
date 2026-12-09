@@ -116,9 +116,10 @@ export function renderProductos(container, data) {
   };
 }
 
-export function abrirModalPaquete(paquete, data, sugerido, onSave) {
+export function abrirModalPaquete(paquete, data, config, sugerido, onSave) {
   const isEdit = !!paquete;
-  const codeNum = isEdit ? paquete.codigo_pt.replace('PT-', '') : sugerido;
+  const prefix = config?.prefijoProducto || 'PT-';
+  const codeNum = isEdit ? paquete.codigo_pt.replace(prefix, '') : sugerido;
 
   const filasSubs = isEdit
     ? data.paqueteSubs
@@ -148,7 +149,7 @@ export function abrirModalPaquete(paquete, data, sugerido, onSave) {
         <div>
           <label style="display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;">Código PT</label>
           <div style="display: flex;">
-            <span style="background: var(--surface-3); border: 1px solid var(--border); border-right: none; border-radius: 8px 0 0 8px; padding: 10px; font-size: 13.5px; color: var(--text-secondary); font-family: var(--font-mono);">PT-</span>
+            <span style="background: var(--surface-3); border: 1px solid var(--border); border-right: none; border-radius: 8px 0 0 8px; padding: 10px; font-size: 13.5px; color: var(--text-secondary); font-family: var(--font-mono);">${prefix}</span>
             <input type="text" id="pt-codigo" value="${codeNum}" ${isEdit ? 'disabled' : ''} style="flex: 1; border-radius: 0 8px 8px 0; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); padding: 10px; font-family: var(--font-mono); font-size: 13.5px; opacity: ${isEdit ? '0.6' : '1'};">
           </div>
         </div>
@@ -396,67 +397,400 @@ export function abrirModalDetallePaquete(paquete, data, onEdit) {
   });
 }
 
-export function abrirModalEtiquetasPT(paquete) {
+// Función auxiliar para el modal de confirmación de merma
+
+export function abrirModalEtiquetasPT(paquete, data, config, lotes, impresiones, onSave) {
+  if (!lotes || lotes.length === 0) {
+    return toast('Este producto aún no tiene lotes registrados.', 'error');
+  }
+
+  const opcionesLotes = lotes
+    .map(
+      (l) =>
+        `<option value="${esc(l.lote_op)}">Lote: ${esc(l.lote_op)} (${l.cantidad_inicial} u)</option>`
+    )
+    .join('');
+
   abrirModal({
     title: 'Imprimir etiquetas PT',
     subtitle: `${paquete.codigo_pt} · ${paquete.nombre}`,
     icon: icono('tag', 'lg'),
     size: 'md',
     body: `
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
-        <div>
-          <label style="display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;">Cantidad de etiquetas</label>
-          <input type="number" id="etq-cant" value="1" min="1" max="50" style="width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text-primary); padding: 10px;">
-        </div>
+      <div style="display: flex; flex-direction: column; gap: 16px; margin-bottom: 16px;">
+        
         <div>
           <label style="display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;">Lote de Producción</label>
-          <input type="text" id="etq-lote" placeholder="Ej: 3619" style="width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text-primary); padding: 10px;">
+          <select id="etq-lote" style="width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text-primary); padding: 10px;">
+            ${opcionesLotes}
+          </select>
         </div>
+        
+        <div style="background: var(--surface-3); padding: 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px;" id="info-lote"></div>
+
+        <div>
+          <label style="display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;">¿Qué deseas imprimir?</label>
+          <select id="etq-tipo" style="width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text-primary); padding: 10px;">
+            <option value="ambos">Producto y Caja</option>
+            <option value="producto">Solo Etiquetas de Producto</option>
+            <option value="caja">Solo Etiquetas de Caja</option>
+          </select>
+        </div>
+
+        <div id="div-prod">
+          <label style="display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;">Cantidad de etiquetas de Producto</label>
+          <input type="number" id="etq-cant" value="0" min="0" max="5000" style="width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text-primary); padding: 10px; font-size: 14px;">
+        </div>
+
+        <div id="div-cajas" style="display: none;">
+          <label style="display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;">Cantidad de etiquetas de Caja (Calculado: <span id="lbl-cajas-calc" style="color: var(--accent); font-weight: bold;">0</span>)</label>
+          <input type="number" id="etq-cant-cajas" value="0" min="0" style="width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text-primary); padding: 10px; font-size: 14px;">
+        </div>
+        
       </div>
+      <div id="alerta-merma" style="display: none; background: var(--danger-bg); color: var(--danger); padding: 12px; border-radius: 8px; font-size: 13px; border: 1px solid var(--danger); margin-top: 12px;"></div>
     `,
     footer: `
-      <button id="btn-cancel" style="background: transparent; border: 1px solid var(--border); color: var(--text-primary); padding: 8px 16px; border-radius: 6px; cursor: pointer;">Cancelar</button>
+      <button onclick="cerrarModal()" style="background: transparent; border: 1px solid var(--border); color: var(--text-primary); padding: 8px 16px; border-radius: 6px; cursor: pointer;">Cancelar</button>
       <button id="btn-print" style="background: var(--accent); color: var(--accent-ink); border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-        ${icono('printer', 'sm')} Imprimir etiquetas
+        ${icono('printer', 'sm')} Imprimir y Registrar
       </button>
     `,
     onOpen: (overlay) => {
-      overlay.querySelector('#btn-cancel').onclick = () => cerrarModal();
-      overlay.querySelector('#btn-print').onclick = () => {
-        const cant = parseInt(overlay.querySelector('#etq-cant').value) || 1;
-        const lote = overlay.querySelector('#etq-lote').value.trim() || 'SIN LOTE';
-        cerrarModal();
-        generarEtiquetasPT(paquete, cant, lote);
+      const selLote = overlay.querySelector('#etq-lote');
+      const selTipo = overlay.querySelector('#etq-tipo');
+      const inpCant = overlay.querySelector('#etq-cant');
+      const inpCantCajas = overlay.querySelector('#etq-cant-cajas');
+      const lblCajasCalc = overlay.querySelector('#lbl-cajas-calc');
+      const infoBox = overlay.querySelector('#info-lote');
+      const alertaMerma = overlay.querySelector('#alerta-merma');
+      const divProd = overlay.querySelector('#div-prod');
+      const divCajas = overlay.querySelector('#div-cajas');
+
+      let touchedProd = false;
+      let touchedCajas = false;
+
+      const updateCalculos = () => {
+        const loteOp = selLote.value;
+        const loteData = lotes.find((l) => l.lote_op === loteOp);
+        if (!loteData) return;
+
+        // Forzar números
+        const cantInicial = Number(loteData.cantidad_inicial) || 0;
+        const uxCaja = Number(paquete.unidades_por_caja) || 1;
+
+        // Cálculos Producto
+        const totalImpreso = impresiones
+          .filter((i) => i.lote_op === loteOp)
+          .reduce((sum, i) => sum + Number(i.cantidad || 0), 0);
+        const pendientes = Math.max(0, cantInicial - totalImpreso);
+
+        // Cálculos Caja
+        const cajasTeoricas = Math.ceil(cantInicial / uxCaja);
+        const cajasImpresas = impresiones
+          .filter((i) => i.lote_op === loteOp)
+          .reduce((sum, i) => sum + Number(i.cantidad_cajas || 0), 0);
+        const cajasPendientes = Math.max(0, cajasTeoricas - cajasImpresas);
+
+        // Actualizar textos
+        lblCajasCalc.textContent = cajasTeoricas;
+        infoBox.innerHTML = `
+          <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+            <span>Unidades totales del lote:</span> <b>${cantInicial}</b>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+            <span>Etiquetas Producto (Impresas / Pendientes):</span> <b><span style="color:var(--warning);">${totalImpreso}</span> / <span style="color:var(--success);">${pendientes}</span></b>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+            <span>Etiquetas Caja (Impresas / Pendientes):</span> <b><span style="color:var(--warning);">${cajasImpresas}</span> / <span style="color:var(--success);">${cajasPendientes}</span></b>
+          </div>
+        `;
+
+        // Autocompletar
+        if (!touchedProd) inpCant.value = pendientes;
+        if (!touchedCajas) inpCantCajas.value = cajasPendientes;
+
+        // Alertas de Merma
+        const cant = parseInt(inpCant.value) || 0;
+        const cantCajas = parseInt(inpCantCajas.value) || 0;
+        const msgs = [];
+        if (cant > pendientes)
+          msgs.push(`${cant - pendientes} etiquetas de producto de más (merma).`);
+        if (cantCajas > cajasPendientes)
+          msgs.push(`${cantCajas - cajasPendientes} etiquetas de caja de más (merma).`);
+
+        if (msgs.length > 0) {
+          alertaMerma.style.display = 'block';
+          alertaMerma.innerHTML = `<b>Atención:</b> Estás imprimiendo ${msgs.join(' y ')}`;
+        } else {
+          alertaMerma.style.display = 'none';
+        }
+      };
+
+      // Control de UI
+      selTipo.onchange = () => {
+        const tipo = selTipo.value;
+
+        divProd.style.display = tipo === 'ambos' || tipo === 'producto' ? 'block' : 'none';
+        divCajas.style.display = tipo === 'ambos' || tipo === 'caja' ? 'block' : 'none';
+
+        if (tipo === 'producto') {
+          inpCantCajas.value = 0;
+          touchedCajas = false;
+        } else if (tipo === 'caja') {
+          inpCant.value = 0;
+          touchedProd = false;
+        }
+
+        updateCalculos();
+      };
+
+      inpCant.oninput = () => {
+        touchedProd = true;
+        updateCalculos();
+      };
+      inpCantCajas.oninput = () => {
+        touchedCajas = true;
+        updateCalculos();
+      };
+      selLote.onchange = () => {
+        touchedProd = false;
+        touchedCajas = false;
+        updateCalculos();
+      };
+
+      // Inicializar
+      selTipo.onchange();
+
+      overlay.querySelector('#btn-print').onclick = async () => {
+        const tipo = selTipo.value;
+        const loteOp = selLote.value;
+        const cantProd = tipo === 'caja' ? 0 : parseInt(inpCant.value) || 0;
+        const cantCajas = tipo === 'producto' ? 0 : parseInt(inpCantCajas.value) || 0;
+
+        if (cantProd === 0 && cantCajas === 0)
+          return toast('Selecciona al menos una cantidad a imprimir.', 'error');
+
+        const loteData = lotes.find((l) => l.lote_op === loteOp);
+        const cantInicial = Number(loteData.cantidad_inicial) || 0;
+        const uxCaja = Number(paquete.unidades_por_caja) || 1;
+
+        const totalImpreso = impresiones
+          .filter((i) => i.lote_op === loteOp)
+          .reduce((sum, i) => sum + Number(i.cantidad || 0), 0);
+        const pendientes = Math.max(0, cantInicial - totalImpreso);
+
+        const cajasTeoricas = Math.ceil(cantInicial / uxCaja);
+        const cajasImpresas = impresiones
+          .filter((i) => i.lote_op === loteOp)
+          .reduce((sum, i) => sum + Number(i.cantidad_cajas || 0), 0);
+        const cajasPendientes = Math.max(0, cajasTeoricas - cajasImpresas);
+
+        const ejecutarImpresion = async (mermaProd) => {
+          const btn = overlay.querySelector('#btn-print');
+          btn.disabled = true;
+          btn.textContent = 'Procesando...';
+
+          try {
+            generarEtiquetasPT(paquete, data, config, loteOp, cantProd, cantCajas);
+            await onSave(loteOp, cantProd, mermaProd, cantCajas);
+            cerrarModal();
+          } catch (err) {
+            toast(err.message || 'Error al guardar el registro.', 'error');
+            btn.disabled = false;
+            btn.textContent = 'Imprimir y Registrar';
+          }
+        };
+
+        const mermaProd = cantProd > pendientes ? cantProd - pendientes : 0;
+        const mermaCajas = cantCajas > cajasPendientes ? cantCajas - cajasPendientes : 0;
+
+        if (mermaProd > 0 || mermaCajas > 0) {
+          mostrarAlertaExcedentes(mermaProd, mermaCajas, () =>
+            ejecutarImpresion(mermaProd, mermaCajas)
+          );
+        } else {
+          ejecutarImpresion(0, 0);
+        }
       };
     },
   });
 }
 
-function generarEtiquetasPT(paquete, cantidad, lote) {
-  // Implementación simplificada de etiqueta para PT basada en el legacy
-  let etiquetas = '';
-  for (let i = 0; i < cantidad; i++) {
-    etiquetas += `
-      <div style="width:150mm; height:100mm; border:1px solid #000; box-sizing:border-box; padding:4mm; display:flex; margin-bottom:4mm; page-break-inside:avoid;">
-        <div style="flex:1; display:flex; flex-direction:column; justify-content:space-between;">
-          <div>
-            <div style="font-size:12pt; font-weight:bold; margin-bottom:2mm;">${esc(paquete.nombre)}</div>
-            <div style="font-size:10pt; font-family:monospace;">${esc(paquete.codigo_pt)}</div>
-          </div>
-          <div style="font-size:10pt;">
-            <div><b>LOTE:</b> ${esc(lote)}</div>
-            <div><b>INVIMA:</b> ${esc(paquete.registro_invima || 'No requiere')}</div>
-            <div><b>UNIDADES POR CAJA:</b> ${paquete.unidades_por_caja}</div>
-          </div>
-        </div>
-        <div style="width:50mm; display:flex; align-items:center; justify-content:center;">
-          <!-- Placeholder para QR -->
-          <div style="width:40mm; height:40mm; border:1px dashed #ccc;"></div>
-        </div>
-      </div>
-    `;
+function generarEtiquetasPT(paquete, data, config, loteOp, cantProd, cantCajas) {
+  const empresa =
+    config.etiquetas.empresas.find((e) => e.id === 'proclides') ||
+    config.etiquetas.empresas[0] ||
+    {};
+
+  const subprods = data.paqueteSubs
+    .filter((s) => s.codigo_pt === paquete.codigo_pt)
+    .map((s) => s.subproductos?.nombre || 'Subproducto');
+  const insumosDir = data.bom
+    .filter((b) => b.codigo_pt === paquete.codigo_pt)
+    .map((b) => b.insumos?.nombre || 'Insumo');
+  const contenidoList = [...subprods, ...insumosDir];
+
+  const hoy = new Date();
+  const fabMM = String(hoy.getMonth() + 1).padStart(2, '0');
+  const fabYYYY = hoy.getFullYear();
+  const fechaVenc = new Date();
+  fechaVenc.setMonth(fechaVenc.getMonth() + (paquete.vida_util_meses || 35));
+  fechaVenc.setDate(fechaVenc.getDate() - 1);
+  const vencMM = String(fechaVenc.getMonth() + 1).padStart(2, '0');
+  const vencYYYY = fechaVenc.getFullYear();
+
+  const unidadesPorCaja = paquete.unidades_por_caja || 1;
+  const logoUrl = empresa.logo || '';
+
+  // Iconos SVG
+  const iconosHTML = `
+    <div style="display: flex; gap: 2mm; justify-content: center; margin-bottom: 1mm;">
+      <div style="border: 1px solid #000; padding: 1px; width: 6mm; height: 6mm; display: flex; align-items: center; justify-content: center;"><svg viewBox="0 0 24 24" style="width: 100%; height: 100%;" fill="none" stroke="black" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="2"/><path d="M8 12h8M12 8v8"/></svg></div>
+      <div style="border: 1px solid #000; padding: 1px; width: 6mm; height: 6mm; display: flex; align-items: center; justify-content: center;"><svg viewBox="0 0 24 24" style="width: 100%; height: 100%;" fill="none" stroke="black" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg></div>
+      <div style="border: 1px solid #000; padding: 1px; width: 6mm; height: 6mm; display: flex; align-items: center; justify-content: center;"><svg viewBox="0 0 24 24" style="width: 100%; height: 100%;" fill="none" stroke="black" stroke-width="2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg></div>
+    </div>
+  `;
+
+  // Configurar páginas según lo seleccionado
+  let cssPage = '';
+  let htmlToPrint = '';
+
+  const anchoProd = parseInt(empresa.ancho) || 100;
+  const altoProd = parseInt(empresa.alto) || 150;
+  const anchoCaja = parseInt(empresa.anchoCaja) || 150;
+  const altoCaja = parseInt(empresa.altoCaja) || 100;
+
+  if (cantProd > 0 && cantCajas > 0) {
+    cssPage = `@page { size: ${anchoProd}mm ${altoProd}mm; margin: 0; }`;
+  } else if (cantProd > 0) {
+    cssPage = `@page { size: ${anchoProd}mm ${altoProd}mm; margin: 0; }`;
+  } else if (cantCajas > 0) {
+    cssPage = `@page { size: ${anchoCaja}mm ${altoCaja}mm; margin: 0; }`;
   }
 
-  const css = `@page { size: 150mm 100mm; margin: 0; } body { margin:0; padding:0; background:#fff; }`;
-  imprimirHTML(`<div>${etiquetas}</div>`, 'Etiquetas PT', css);
+  // Etiquetas de Producto
+  if (cantProd > 0) {
+    let etiquetasInd = '';
+    for (let i = 0; i < cantProd; i++) {
+      etiquetasInd += `
+        <div style="width: ${anchoProd}mm; height: ${altoProd}mm; border: 1.5px solid #000; padding: 3mm; display: flex; flex-direction: column; box-sizing: border-box; page-break-after: always; background: #fff; color: #000; font-family: Arial, sans-serif;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2mm;">
+            <div style="flex: 1;">
+              <div style="font-size: 10pt; font-weight: bold; text-decoration: underline;">${esc(paquete.nombre.toUpperCase())}</div>
+              <div style="font-size: 11pt; font-weight: bold; margin-top: 1mm;">${esc(paquete.codigo_pt)}</div>
+            </div>
+            ${logoUrl ? `<img src="${logoUrl}" style="height: 12mm; max-width: 30mm; object-fit: contain;">` : `<div style="font-size: 10pt; font-weight: bold;">LOGO</div>`}
+          </div>
+          <div style="display: flex; gap: 2mm; flex: 1;">
+            <div style="width: 50%; border: 1px solid #000; padding: 1.5mm; font-size: 7pt; line-height: 1.2;">
+              <b>CONTENIDO:</b><br>
+              ${contenidoList.map((c) => `• ${esc(c)}`).join('<br>')}
+            </div>
+            <div style="width: 50%; display: flex; flex-direction: column; justify-content: space-between;">
+               <div>
+                 ${iconosHTML}
+                 <div style="font-size: 6pt; text-align: center; font-weight: bold; margin-bottom: 1mm;">INVIMA:<br>${esc(empresa.invima || 'N/A')}</div>
+                 <div style="border: 1px solid #000; padding: 1mm; font-size: 7pt; margin-bottom: 1mm;">LOTE: <b>${esc(loteOp)}</b></div>
+                 <div style="display: flex; gap: 1mm;">
+                   <div style="border: 1px solid #000; padding: 1mm; font-size: 6pt; flex: 1;">FAB: ${fabMM}/${fabYYYY}</div>
+                   <div style="border: 1px solid #000; padding: 1mm; font-size: 6pt; flex: 1;">VENC: ${vencMM}/${vencYYYY}</div>
+                 </div>
+               </div>
+            </div>
+          </div>
+          <div style="font-size: 5.5pt; margin-top: 1.5mm; text-align: center; border-top: 1px solid #000; padding-top: 1mm;">
+            <b>${esc(empresa.razon || '')}</b> | ${esc(empresa.dir || '')} | Tel: ${esc(empresa.tel || '')}
+          </div>
+        </div>
+      `;
+    }
+    htmlToPrint += `<div>${etiquetasInd}</div>`;
+  }
+
+  // Etiquetas de Caja
+  if (cantCajas > 0) {
+    let etiquetasCaja = '';
+    for (let i = 0; i < cantCajas; i++) {
+      etiquetasCaja += `
+        <div style="width: ${anchoCaja}mm; height: ${altoCaja}mm; border: 1.5px solid #000; padding: 3mm; display: flex; flex-direction: column; box-sizing: border-box; page-break-after: always; background: #fff; color: #000; font-family: Arial, sans-serif;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2mm;">
+            <div style="flex: 1;">
+              <div style="font-size: 12pt; font-weight: bold; text-decoration: underline;">${esc(paquete.nombre.toUpperCase())}</div>
+              <div style="font-size: 13pt; font-weight: bold; margin-top: 1mm;">${esc(paquete.codigo_pt)}</div>
+            </div>
+            ${logoUrl ? `<img src="${logoUrl}" style="height: 18mm; max-width: 40mm; object-fit: contain;">` : `<div style="font-size: 12pt; font-weight: bold;">LOGO</div>`}
+          </div>
+          <div style="display: flex; justify-content: space-between; flex: 1;">
+            <div style="width: 55%; display: flex; flex-direction: column; justify-content: space-between;">
+              <div>
+                ${iconosHTML}
+                <div style="display: flex; gap: 2mm; margin-top: 2mm; margin-bottom: 1mm;">
+                  <div style="border: 1px solid #000; padding: 1mm; font-size: 8pt; width: 30mm;">LOTE: <b>${esc(loteOp)}</b></div>
+                </div>
+                <div style="display: flex; gap: 2mm;">
+                  <div style="border: 1px solid #000; padding: 1mm; font-size: 7pt; flex: 1;">FAB: ${fabMM}/${fabYYYY}</div>
+                  <div style="border: 1px solid #000; padding: 1mm; font-size: 7pt; flex: 1;">VENC: ${vencMM}/${vencYYYY}</div>
+                </div>
+                <div style="border: 1px solid #000; padding: 1mm; font-size: 7pt; text-align: center; margin-top: 2mm; width: fit-content;">
+                  INVIMA: ${esc(empresa.invima || 'N/A')}
+                </div>
+              </div>
+            </div>
+            <div style="width: 40%; display: flex; justify-content: center; align-items: center; border-left: 1px solid #000;">
+              <div style="font-size: 18pt; font-weight: bold; text-align: center; line-height: 1.1;">
+                CAJA X ${unidadesPorCaja}<br>PAQUETES
+              </div>
+            </div>
+          </div>
+          <div style="font-size: 6pt; margin-top: 2mm; text-align: center; border-top: 1px solid #000; padding-top: 1mm;">
+            <b>${esc(empresa.razon || '')}</b> | ${esc(empresa.dir || '')} | ${esc(empresa.web || '')}
+          </div>
+        </div>
+      `;
+    }
+    htmlToPrint += `<div>${etiquetasCaja}</div>`;
+  }
+
+  const css = `
+    ${cssPage}
+    body { margin: 0; padding: 0; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .print-container { display: flex; flex-direction: column; align-items: center; }
+  `;
+
+  imprimirHTML(`<div class="print-container">${htmlToPrint}</div>`, 'Etiquetas', css);
+}
+
+function mostrarAlertaExcedentes(mermaProd, mermaCajas, onConfirm) {
+  const id = 'modal-confirm-merma';
+  if (document.getElementById(id)) document.getElementById(id).remove();
+
+  const modal = document.createElement('div');
+  modal.id = id;
+  modal.style =
+    'position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 9999;';
+  modal.innerHTML = `
+    <div style="background: var(--surface-1); padding: 24px; border-radius: 12px; max-width: 400px; border: 1px solid var(--border); box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+      <h3 style="margin-top:0; color: var(--text-primary); font-size: 18px; display: flex; align-items: center; gap: 8px;">
+        <span style="color: var(--warning); font-size: 24px;">⚠</span> Advertencia de Excedentes
+      </h3>
+      <p style="color: var(--text-secondary); font-size: 14px; line-height: 1.5;">
+        Se detectaron excedentes que se registrarán como <b>merma</b>:<br><br>
+        ${mermaProd > 0 ? `• <b>${mermaProd}</b> etiqueta(s) de producto.<br>` : ''}
+        ${mermaCajas > 0 ? `• <b>${mermaCajas}</b> etiqueta(s) de caja.<br>` : ''}
+      </p>
+      <p style="color: var(--text-primary); font-size: 14px; font-weight: 600;">¿Confirmas que deseas continuar?</p>
+      <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px;">
+        <button id="btn-cancel-merma" style="background: transparent; border: 1px solid var(--border); color: var(--text-primary); padding: 8px 16px; border-radius: 6px; cursor: pointer;">Cancelar</button>
+        <button id="btn-accept-merma" style="background: var(--accent); color: var(--accent-ink); border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer;">Aceptar y Generar</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  modal.querySelector('#btn-cancel-merma').onclick = () => modal.remove();
+  modal.querySelector('#btn-accept-merma').onclick = () => {
+    modal.remove();
+    onConfirm();
+  };
 }
