@@ -104,9 +104,10 @@ export function renderOrdenes(container, data, handlers) {
           <button id="btn-export-ordenes" class="secondary small" title="Descargar las órdenes en formato Excel (CSV)" style="background: var(--surface-3); border: 1px solid var(--border); color: var(--text-primary); padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; display: flex; align-items: center; gap: 4px;" onclick="event.stopPropagation();">
             ${icono('download','sm')} Exportar CSV
           </button>
-          <button id="btn-refresh-ordenes" title="Actualizar la lista de órdenes" style="background: transparent; border: 1px solid var(--border); color: var(--text-secondary); width: 28px; height: 28px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;" onclick="event.stopPropagation();">
-            ${icono('clock','sm')}
-          </button>
+          <button id="btn-refresh-ordenes" title="Actualizar la lista de órdenes" style="background: var(--surface-1); border: 1px solid var(--border); color: var(--text-secondary); width: 32px; height: 32px; padding: 0; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);" onclick="event.stopPropagation();">
+            <span style="display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;">
+              ${icono('refresh', 'md')}
+            </span>
           <button class="btn-add" id="btn-nueva-op" title="Crear nueva Orden de Producción (OP)" style="background: var(--accent); color: var(--accent-ink); border: none; width: 30px; height: 30px; border-radius: 8px; font-size: 18px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center;" onclick="event.stopPropagation();">+</button>
           <button class="panel-toggle-btn" title="Expandir/Colapsar">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
@@ -218,16 +219,29 @@ export function renderOrdenes(container, data, handlers) {
   setupToggle('#panel-referencia', '#header-referencia');
   setupToggle('#panel-ordenes', '#header-ordenes');
 
-  container.querySelector('#btn-refresh-ordenes').onclick = (e) => {
-    const btn = e.currentTarget;
-    btn.style.transform = 'rotate(360deg)';
-    btn.style.transition = 'transform 0.5s ease';
-    setTimeout(() => {
-      btn.style.transform = 'rotate(0deg)';
-      btn.style.transition = 'none';
-    }, 500);
-    handlers.onRefrescar();
-  };
+    const btnRefresh = container.querySelector('#btn-refresh-ordenes');
+  if (btnRefresh) {
+    btnRefresh.onmouseenter = () => {
+      btnRefresh.style.background = 'var(--surface-3)';
+      btnRefresh.style.color = 'var(--accent)';
+      btnRefresh.style.borderColor = 'var(--accent)';
+      btnRefresh.style.transform = 'rotate(90deg) scale(1.05)';
+      btnRefresh.style.boxShadow = '0 0 12px rgba(255, 176, 32, 0.15)';
+    };
+
+    btnRefresh.onmouseleave = () => {
+      btnRefresh.style.background = 'var(--surface-1)';
+      btnRefresh.style.color = 'var(--text-secondary)';
+      btnRefresh.style.borderColor = 'var(--border)';
+      btnRefresh.style.transform = 'rotate(0deg) scale(1)';
+      btnRefresh.style.boxShadow = 'none';
+    };
+
+    btnRefresh.onclick = (e) => {
+      e.stopPropagation();
+      handlers.onRefrescar();
+    };
+  }
 }
 
 export function abrirModalNuevaOP(productos, config, sugerido, onCalcular) {

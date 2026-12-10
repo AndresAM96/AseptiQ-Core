@@ -14,7 +14,7 @@ export const moduloDashboard = {
         getConfig()
       ]);
 
-      renderDashboard(container, data, config);
+      renderDashboard(container, data, config, () => moduloDashboard.mount(container));
     } catch (error) {
       container.innerHTML = `<div style="color: var(--danger);">Error cargando dashboard: ${traducirError(error.message)}</div>`;
     }

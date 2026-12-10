@@ -2,11 +2,10 @@ import { esc, num, money } from '../../core/formatters.js';
 import { estadoInsumo } from '../../core/estadoInsumo.js';
 import { icono } from '../../shared/ui/icons.js';
 
-export function renderDashboard(container, data, config) {
+export function renderDashboard(container, data, config, onRefresh) {
   const insumos = data.insumos || [];
   const subproductos = data.subproductos || [];
   const productos = data.productos || [];
-  const movimientos = data.movimientos || [];
   const costos = data.costos || { subCosto: {}, paqCosto: {} };
 
   // --- CÁLCULOS ---
@@ -42,13 +41,13 @@ export function renderDashboard(container, data, config) {
 
   // --- RENDER HTML ---
   container.innerHTML = `
-    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px;">
       <div>
         <h2 style="font-size: 20px; margin: 0 0 4px;">Dashboard</h2>
         <p style="color: var(--text-secondary); font-size: 13px; margin: 0;">Estado de existencias y valorización del inventario.</p>
       </div>
-      <button id="btn-refresh-dash" title="Actualizar datos del dashboard" style="background: transparent; border: 1px solid var(--border); color: var(--text-secondary); padding: 6px 12px; border-radius: 6px; cursor: pointer;">
-        ${icono('clock','sm')} Actualizar
+      <button id="btn-refresh-dash" title="Actualizar datos del dashboard" style="background: var(--surface-1); border: 1px solid var(--border); color: var(--text-secondary); width: 38px; height: 38px; padding: 0; line-height: 0; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);">
+        ${icono('refresh', 'md')}
       </button>
     </div>
 
@@ -180,39 +179,6 @@ export function renderDashboard(container, data, config) {
       </div>
     </div>
 
-    <!-- ACTIVIDAD RECIENTE -->
-    <div style="background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 24px;">
-      <div style="padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--surface-2);">
-        <h3 style="margin: 0; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px;">
-          ${icono('clock','sm')} Actividad reciente
-        </h3>
-      </div>
-      <div style="padding: 10px 0;">
-        ${movimientos.length === 0 ? '<div style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 13px;">Sin actividad reciente.</div>' : movimientos.map(m => {
-          const fecha = new Date(m.fecha).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' });
-
-          // Identificar el nombre del ítem según la relación
-          let itemName = 'Ítem';
-          if (m.insumos) itemName = m.insumos.nombre;
-          else if (m.subproducto_producciones?.subproductos) itemName = m.subproducto_producciones.subproductos.nombre;
-          else if (m.lotes_pt) itemName = `PT (Lote ${m.lotes_pt.codigo_pt})`;
-
-          let det = '';
-          if (m.tipo === 'entrada') det = `<span style="color:var(--success);">+${num(m.cantidad)}</span> ${esc(itemName)}`;
-          else if (m.tipo === 'salida') det = `<span style="color:var(--danger);">-${num(m.cantidad)}</span> ${esc(itemName)}`;
-          else if (m.tipo === 'produccion_pt') det = `<span style="color:var(--info);">+${num(m.cantidad)}</span> Prod. ${esc(itemName)}`;
-          else if (m.tipo === 'consumo') det = `<span style="color:var(--warning);">-${num(m.cantidad)}</span> Consumo ${esc(itemName)}`;
-          else det = `<span style="font-weight:600;">${num(m.cantidad)}</span> ${esc(m.tipo)} ${esc(itemName)}`;
-
-          return `
-            <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 18px; border-bottom: 1px solid var(--border);">
-              <div style="font-size: 13px;">${det}</div>
-              <div style="font-size: 11px; color: var(--text-muted); font-family: var(--font-mono);">${fecha}</div>
-            </div>
-          `;
-        }).join('')}
-      </div>
-    </div>
   `;
 
   // Lógica para ocultar la alerta
@@ -221,5 +187,33 @@ export function renderDashboard(container, data, config) {
     btnCloseAlert.onclick = () => {
       container.querySelector('#alert-banner').style.display = 'none';
     };
+  }
+
+  // Lógica para el botón de recargar con hover vistoso
+  const btnRefresh = container.querySelector('#btn-refresh-dash');
+  if (btnRefresh) {
+    // Efecto Hover: Brillo, cambio de color y rotación
+    btnRefresh.onmouseenter = () => {
+      btnRefresh.style.background = 'var(--surface-3)';
+      btnRefresh.style.color = 'var(--accent)';
+      btnRefresh.style.borderColor = 'var(--accent)';
+      btnRefresh.style.transform = 'rotate(90deg) scale(1.05)'; // Gira 90 grados y crece un poquito
+      btnRefresh.style.boxShadow = '0 0 12px rgba(255, 176, 32, 0.15)'; // Resplandor sutil del color accent
+    };
+
+    btnRefresh.onmouseleave = () => {
+      btnRefresh.style.background = 'var(--surface-1)';
+      btnRefresh.style.color = 'var(--text-secondary)';
+      btnRefresh.style.borderColor = 'var(--border)';
+      btnRefresh.style.transform = 'rotate(0deg) scale(1)';
+      btnRefresh.style.boxShadow = 'none';
+    };
+
+    // Acción de recargar
+    if (onRefresh) {
+      btnRefresh.onclick = () => {
+        onRefresh();
+      };
+    }
   }
 }
